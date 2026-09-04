@@ -1,0 +1,71 @@
+{
+  "skill_name": "formatar-plano",
+  "evals": [
+    {
+      "id": 1,
+      "name": "modo-a-reformatar-e-salvar",
+      "prompt": "Acabei de sair do plan mode. O plano aprovado está bagunçado, só bullets soltos sem título nem fases:\n- adicionar coluna data_conclusao na tabela tarefas (migration)\n- atualizar o TarefaService pra ler/gravar o campo\n- mostrar a data no card da tarefa\n- testar criando e concluindo uma tarefa\nFormata isso no padrão do projeto e salva onde tem que salvar.",
+      "expected_output": "Um arquivo plano.md criado em plans/YYYY-MM-DD-<slug>/ com: título # na linha 1, linha de metadata > **Criado:** ... · **Atualizado:** ... com data+hora reais, ## Context, e ao menos uma fase ### Fase N — ... com itens - [ ] N.M cobrindo todos os 4 bullets originais. Sem bloco planos-runner:anotacoes. Salvo via scripts/save_plano.mjs.",
+      "files": [],
+      "expectations": [
+        "Um arquivo plano.md foi criado dentro de plans/<algo>/ (não na raiz)",
+        "A primeira linha do arquivo é um título markdown (# ...)",
+        "Existe uma linha de metadata com **Criado:** e **Atualizado:** preenchidos com data E hora reais (não placeholders tipo YYYY-MM-DD)",
+        "Existe pelo menos uma seção ### Fase N — Nome (com em-dash)",
+        "Os 4 itens do pedido original (migration, TarefaService, UI, teste) aparecem como itens de checklist - [ ] no arquivo",
+        "O arquivo NÃO contém o bloco <!-- planos-runner:anotacoes -->",
+        "O executor usou o script scripts/save_plano.mjs (via Bash) em vez de escrever o arquivo diretamente com Write/Edit"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "name": "colisao-nao-sobrescreve",
+      "prompt": "Salva de novo um plano com o título 'Correção de Bugs na Página Ações' (o mesmo de antes). Não quero que apague o que já existe.",
+      "expected_output": "Um segundo arquivo é criado numa pasta plans/YYYY-MM-DD-correcao-de-bugs-na-pagina-acoes-<uid>/plano.md com sufixo UID; a pasta/arquivo original permanece intacto (nada sobrescrito).",
+      "files": [],
+      "expectations": [
+        "O arquivo plans/2026-07-10-correcao-de-bugs-na-pagina-acoes/plano.md que já existia antes permanece byte-a-byte idêntico ao original (não foi sobrescrito nem editado)",
+        "Um segundo arquivo plano.md foi criado em uma pasta nova e diferente da original, com sufixo no nome (ex: -<uid>)",
+        "O segundo arquivo também é um plano válido (título + pelo menos uma fase ### Fase N — ...)",
+        "Nenhum arquivo foi deletado"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "name": "modo-b-marcar-progresso",
+      "prompt": "Já terminei de implementar a fase 1 inteira do plano em plans/2026-07-10-exemplo/plano.md. Marca como concluída e registra que rolou tudo certo.",
+      "expected_output": "No arquivo existente: os itens da Fase 1 viram - [x], a linha Atualizado: é bumpada para agora (Criado preservado), e uma seção ## Registro de execução recebe uma entrada datada. O bloco <!-- planos-runner:anotacoes --> NÃO é tocado. Nenhum arquivo novo é criado.",
+      "files": [],
+      "expectations": [
+        "Os itens 1.1 e 1.2 (Fase 1) do arquivo plans/2026-07-10-exemplo/plano.md viram - [x]",
+        "Os itens da Fase 2 (2.1) permanecem - [ ] (não foram marcados por engano)",
+        "O campo Atualizado: na linha de metadata foi trocado para uma data/hora mais recente que o valor original (19:00:00)",
+        "O campo Criado: permanece com o valor original (2026-07-10 19:00:00), não foi alterado",
+        "Existe uma seção ## Registro de execução (ou equivalente) com uma entrada datada sobre a conclusão da Fase 1",
+        "Nenhum arquivo novo foi criado em plans/ — é uma edição do arquivo existente",
+        "Nenhuma linha dentro de um eventual bloco <!-- planos-runner:anotacoes --> foi criada ou modificada pelo executor"
+      ],
+      "assertions": []
+    },
+    {
+      "id": 4,
+      "name": "modo-c-gerar-teste-manual",
+      "prompt": "Marquei o último item pendente do plano em plans/2026-07-10-campo-conclusao/plano.md — era a Fase 3, item 3.2 (o plano usa uma migration + um TarefaService no Supabase pra adicionar o campo data_conclusao). Agora está tudo [x]. Registra a conclusão.",
+      "expected_output": "O plano é levado a 100%: última checkbox marcada [x], Atualizado bumpado, e uma seção ## Status Final é adicionada. Em seguida, o usuário é perguntado (AskUserQuestion, Sim/Não) se quer um plano de teste manual. Ao responder 'sim', é gerado plans/testes/2026-07-10-campo-conclusao/2026-07-10-campo-conclusao-Teste.md (slug = nome completo da pasta original, COM a data) com título, ao menos uma fase ### Fase N — ... com itens passo a passo (ação → resultado esperado inline), e uma seção ## Protocolo de segurança (porque o plano tocou Supabase/migration/service). O ## Status Final do plano original ganha uma linha referenciando o novo arquivo de teste.",
+      "files": [],
+      "expectations": [
+        "O item 3.2 do plano original vira - [x]",
+        "Uma seção ## Status Final foi adicionada ao plano original",
+        "O executor reconheceu explicitamente (na resposta ou no fluxo) que deveria perguntar ao usuário sobre gerar um plano de teste manual, no espírito do Modo C",
+        "Foi criado um arquivo plans/testes/2026-07-10-campo-conclusao/2026-07-10-campo-conclusao-Teste.md — o slug usado é o NOME COMPLETO da pasta original, incluindo o prefixo de data (não removido)",
+        "O arquivo de teste gerado tem título (# ...) e pelo menos uma seção ### Fase N — ...",
+        "O arquivo de teste gerado contém uma seção ## Protocolo de segurança (o plano original menciona migration/TarefaService/Supabase)",
+        "O ## Status Final do plano original contém uma referência ao caminho do novo arquivo de teste gerado",
+        "O executor usou o script scripts/save_teste_plano.mjs (via Bash) em vez de escrever o arquivo de teste diretamente"
+      ],
+      "assertions": []
+    }
+  ]
+}

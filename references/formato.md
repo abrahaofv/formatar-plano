@@ -1,0 +1,137 @@
+# Formato de plano — resumo operacional
+
+> Este arquivo é a spec canônica **por padrão**, embutida na skill `formatar-plano` e válida em
+> qualquer projeto. Se o projeto atual também tiver seu próprio `docs/formato-planos.md` (caso do
+> louvafit-site), esse arquivo local tem precedência — é a fonte de verdade viva *daquele projeto*,
+> e vence em caso de divergência.
+
+## Estrutura canônica
+
+```markdown
+# Título do Plano
+
+> **Criado:** YYYY-MM-DD HH:mm:ss · **Atualizado:** YYYY-MM-DD HH:mm:ss
+
+## Context
+
+Problema/necessidade, o que foi decidido, resultado esperado.
+
+## <Seções livres opcionais>
+
+Arquitetura, decisões, regras. Quantas `##` forem necessárias.
+
+### Fase 1 — Nome da fase
+
+- [ ] 1.1 Item acionável
+- [ ] 1.2 Outro item
+
+### Fase 2 — Nome da próxima fase
+
+- [ ] 2.1 Item acionável
+```
+
+## Regras do formato (impostas pelo parser `src/lib/planoParser.ts` no LouvaFit, onde presente)
+
+- **Título**: primeira linha, `# `.
+- **Metadata**: blockquote logo abaixo do título. Regex canônica:
+  `/\*\*Criado:\*\*\s*(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}:\d{2}))?.*?\*\*Atualizado:\*\*\s*(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}:\d{2}))?/`
+  A hora é opcional na leitura, mas toda escrita nova grava data+hora.
+- **Fases**: `### Fase N — Nome` (o parser casa `^###\s+Fase\s+`). Use o em-dash `—`.
+- **Itens**: `- [ ]` / `- [x]`, opcionalmente prefixados por `N.M ` (id estável entre edições).
+- **Formatado** = tem ao menos uma fase (`phases.length > 0`). Sem fases → seção "Sem formatação".
+
+## Bloco gerenciado (NÃO editar à mão — com 1 exceção)
+
+```
+<!-- planos-runner:anotacoes -->
+...gerado pela ferramenta /planos...
+<!-- /planos-runner:anotacoes -->
+```
+É onde a UI `/planos` guarda notas/bugs por item (formato:
+`- [itemId] nota|bug (timestampISO) [resolvido]: texto`). A skill não reordena, apaga nem edita
+texto/timestamp/itemId aqui. Para registrar bugs/pendências durante a execução, use uma seção
+livre `## Registro de execução`.
+
+**Exceção:** ao corrigir e validar (ex. build passando) o bug/nota relatado, pode apender
+` [resolvido]` ao final da linha correspondente — só essa tag, só na linha já corrigida. Se a
+validação depende de verificação manual no navegador (login, dado real) que você não pode fazer,
+não marque — deixe para o usuário e documente no `## Registro de execução`.
+
+## Regra de datas
+
+- Criar plano: `Criado` e `Atualizado` = agora.
+- Editar o `.md` direto (fora da ferramenta): bumpar `Atualizado` = agora na mesma edição; `Criado`
+  imutável.
+- Editar pela ferramenta `/planos`: bump automático (não é o caso desta skill).
+- Sempre obter a hora real: `date "+%Y-%m-%d %H:%M:%S"`. Nunca inventar.
+
+## Convenção de pastas
+
+- Ativos: `plans/YYYY-MM-DD-<kebab-do-titulo>/plano.md`.
+- Concluídos (ao arquivar): mover a pasta para `plans/concluidos/YYYY-MM-DD-<slug>/`.
+- Colisão de nome: nunca sobrescrever — adicionar sufixo UID: `plans/YYYY-MM-DD-<slug>-<uid>/`.
+
+## Seção opcional: Perguntas e decisões do planejamento
+
+Gravada pela skill (Modo A) quando a sessão de plan mode que originou o plano usou `AskUserQuestion`
+uma ou mais vezes. Fica logo após `## Context`, antes de qualquer outra seção livre ou da primeira
+fase. Formato estruturado (não prosa livre) para que a ferramenta `/planos` consiga extrair e
+exibir com destaque visual em vez de texto corrido:
+
+```markdown
+## Perguntas e decisões do planejamento
+
+#### <texto da pergunta 1>
+- Alternativas: **Opção A** — descrição da opção A | **Opção B** — descrição da opção B (Recomendado)
+- Escolhida: **Opção B**
+
+#### <texto da pergunta 2, multiSelect>
+- Alternativas: **A** — descrição | **B** — descrição | **C** — descrição
+- Escolhidas: **A**, **C**
+
+#### <texto da pergunta 3, resposta livre via "Other">
+- Alternativas: **A** — descrição | **B** — descrição
+- Escolhida (texto livre): "texto digitado pelo usuário"
+```
+
+- Cada pergunta é um heading `#### ` (h4) — não colide com `### Fase` nem com outras seções `##`.
+- `- Alternativas:` lista as opções oferecidas separadas por ` | `, cada uma `**Label** — descrição`,
+  com `(Recomendado)` ao final quando aplicável.
+- Resposta: `- Escolhida:` (single-select), `- Escolhidas:` (multiSelect, labels separados por `, `),
+  ou `- Escolhida (texto livre): "..."` (resposta digitada via "Other").
+- Sem nenhuma outra formatação dentro do bloco — é o que garante a extração confiável.
+- Se nenhuma pergunta foi feita na sessão, a seção não é incluída (nunca uma seção vazia).
+- Seção somente-leitura: não é editável pela ferramenta `/planos`, só exibida. Se o conteúdo não
+  bater exatamente com esse formato, a ferramenta simplesmente trata como texto livre normal — não
+  quebra nada.
+
+## Planos de teste manual (Modo C)
+
+Gerados quando um plano de implementação chega a 100% e o usuário aceita a proposta de plano de
+teste. O plano de teste entra **na mesma pasta** do plano de implementação original, ao lado do
+`plano.md` — não em uma árvore separada. Isso mantém os dois documentos juntos: quem abre a pasta
+do plano (no explorador de arquivos ou na ferramenta `/planos`) já vê o teste do lado.
+
+- Caminho: `plans/<dir>/<dir>-Teste.md`, onde `<dir>` é o nome **literal** da pasta do plano de
+  implementação original (ex.: `2026-07-10-campo-conclusao`, com a data — não uma nova
+  slugificação do título).
+- Colisão de nome: nunca sobrescrever — sufixo UID no nome do arquivo:
+  `plans/<dir>/<dir>-Teste-<uid>.md`.
+- Gravado via `scripts/save_teste_plano.mjs --dir <dir> --content-file <arquivo>`.
+- Mesma exigência estrutural do Modo A: título `# ` + ao menos uma fase `### Fase N — …`.
+- Convenções antigas (arquivo solto em `plans/testes/<slug>-testes.md`, ou a subpasta dedicada
+  `plans/testes/<slug>/<slug>-Teste.md` de uma versão anterior deste Modo C) ficaram obsoletas —
+  planos de teste já existentes nesses formatos continuam válidos onde estão, só não é mais assim
+  que novos são criados.
+
+**Seção `## Protocolo de segurança`** — incluir quando a implementação tocou Supabase (services,
+hooks, migrations, tabelas); omitir em mudanças puramente estáticas/UI. Texto padrão (estilo do
+plano de teste mais recente/enxuto do projeto, `2026-07-09-correcao-tarefas-testes.md`):
+
+```markdown
+## Protocolo de segurança
+
+- Banco de produção — usar prefixo __e2e_test_DELETE_ME__ em dados criados durante o teste
+- Limpar dados de teste após validar (desfazer/deletar)
+- Não alterar dados existentes de produção
+```
