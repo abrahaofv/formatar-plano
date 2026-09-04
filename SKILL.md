@@ -39,6 +39,10 @@ deve lê-lo em vez de confiar na memória.
 Na dúvida entre A e B: se o plano já vive em `plans/**`, é B; se ainda não, é A. C e D só disparam
 nessa ordem, na mesma interação em que você acabou de levar um plano a 100%.
 
+Ao desenhar fases no Modo A, uma mudança que atinge muitos pontos de uma vez (renomear coluna
+usada em dezenas de arquivos, unificar utilitário duplicado) não cabe em fatia vertical — ver
+[references/padrao-refatoracao-ampla.md](references/padrao-refatoracao-ampla.md).
+
 ## Regras invioláveis (valem nos quatro modos)
 
 - **Título** na linha 1 (`# `) e **fases** `### Fase N — Nome` são load-bearing — são as regras do
@@ -59,6 +63,8 @@ nessa ordem, na mesma interação em que você acabou de levar um plano a 100%.
 - `references/formato.md` — spec canônica do formato de plano.
 - `references/modo-a-formatar.md`, `modo-b-executar.md`, `modo-c-teste.md`, `modo-d-arquivar.md` —
   um arquivo por modo, lido só quando aquele modo se aplica.
+- `references/padrao-refatoracao-ampla.md` — expandir → migrar em lotes → contrair, para mudanças
+  que não cabem em fatia vertical.
 - `scripts/save_plano.mjs` — grava com slug/data + trava anti-sobrescrita (UID). Node, sem deps.
 - `scripts/save_teste_plano.mjs` — grava o plano de teste manual do Modo C na mesma pasta do
   plano de implementação original (`plans/<dir>/<dir>-Teste.md`), trava anti-sobrescrita por UID

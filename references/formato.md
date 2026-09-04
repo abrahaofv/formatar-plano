@@ -37,8 +37,23 @@ Arquitetura, decisões, regras. Quantas `##` forem necessárias.
   `/\*\*Criado:\*\*\s*(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}:\d{2}))?.*?\*\*Atualizado:\*\*\s*(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}:\d{2}))?/`
   A hora é opcional na leitura, mas toda escrita nova grava data+hora.
 - **Fases**: `### Fase N — Nome` (o parser casa `^###\s+Fase\s+`). Use o em-dash `—`.
-- **Itens**: `- [ ]` / `- [x]`, opcionalmente prefixados por `N.M ` (id estável entre edições).
+- **Itens**: `- [ ]` / `- [x]`, opcionalmente prefixados por `N.M ` (id estável entre edições),
+  podendo terminar com `(bloqueado por: N.M)`.
 - **Formatado** = tem ao menos uma fase (`phases.length > 0`). Sem fases → seção "Sem formatação".
+
+## Dependência entre itens
+
+Fases são sequenciais por convenção, mas nem toda dependência real respeita essa ordem. Quando um
+item só puder começar depois de outro que não é o anterior imediato, marque no fim da linha:
+
+`- [ ] 3.2 Migrar os imports para o helper novo (bloqueado por: 1.4)`
+
+- Só quando a ordem das fases não capturar a dependência — item que depende do anterior na mesma
+  fase não precisa de marcador.
+- Sempre o id `N.M` de quem bloqueia, nunca prosa ("depois do banco"). Vários:
+  `(bloqueado por: 1.4, 2.1)`.
+- É texto puro no fim do item: o parser trata como parte do texto, não quebra o `/planos` nem a
+  contagem de progresso.
 
 ## Bloco gerenciado (NÃO editar à mão — com 1 exceção)
 
