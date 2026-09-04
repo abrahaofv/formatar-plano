@@ -35,9 +35,12 @@ deve lê-lo em vez de confiar na memória.
   como continuação automática do Modo B, no momento em que um plano de implementação chega a 100%.
 - **[Modo D — arquivar em concluídos](references/modo-d-arquivar.md)**: nunca escolhido direto —
   continuação automática do Modo B, logo depois do Modo C.
+- **[Modo E — dividir plano grande em sub-planos](references/modo-e-dividir.md)**: proposto no Modo
+  A antes de salvar, ou no Modo B quando um plano em execução cresceu demais (~6 fases ou ~40 itens).
 
 Na dúvida entre A e B: se o plano já vive em `plans/**`, é B; se ainda não, é A. C e D só disparam
-nessa ordem, na mesma interação em que você acabou de levar um plano a 100%.
+nessa ordem, na mesma interação em que você acabou de levar um plano a 100%. E é avaliado toda vez
+que o Modo A vai salvar ou o Modo B constata que o plano cresceu.
 
 Ao desenhar fases no Modo A, uma mudança que atinge muitos pontos de uma vez (renomear coluna
 usada em dezenas de arquivos, unificar utilitário duplicado) não cabe em fatia vertical — ver
@@ -61,14 +64,16 @@ usada em dezenas de arquivos, unificar utilitário duplicado) não cabe em fatia
 ## Arquivos desta skill
 
 - `references/formato.md` — spec canônica do formato de plano.
-- `references/modo-a-formatar.md`, `modo-b-executar.md`, `modo-c-teste.md`, `modo-d-arquivar.md` —
-  um arquivo por modo, lido só quando aquele modo se aplica.
+- `references/modo-a-formatar.md`, `modo-b-executar.md`, `modo-c-teste.md`, `modo-d-arquivar.md`,
+  `modo-e-dividir.md` — um arquivo por modo, lido só quando aquele modo se aplica.
 - `references/padrao-refatoracao-ampla.md` — expandir → migrar em lotes → contrair, para mudanças
   que não cabem em fatia vertical.
 - `scripts/save_plano.mjs` — grava com slug/data + trava anti-sobrescrita (UID). Node, sem deps.
 - `scripts/save_teste_plano.mjs` — grava o plano de teste manual do Modo C na mesma pasta do
   plano de implementação original (`plans/<dir>/<dir>-Teste.md`), trava anti-sobrescrita por UID
   no nome do arquivo. Node, sem deps.
+- `scripts/save_subplano.mjs` — grava um sub-plano do Modo E na pasta do plano-índice
+  (`plans/<dir>/NN-<slug>.md`), numeração automática e trava anti-sobrescrita. Node, sem deps.
 - `scripts/mover_concluidos.mjs` — move a pasta inteira do plano (Modo D) de `plans/<dir>/` para
   `plans/concluidos/<dir>/`, trava anti-sobrescrita por UID no nome da pasta de destino, limpeza
   best-effort da pasta-mãe se ficar vazia. Node, sem deps.
