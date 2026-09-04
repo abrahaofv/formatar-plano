@@ -4,6 +4,10 @@
 > qualquer projeto. Se o projeto atual também tiver seu próprio `docs/formato-planos.md` (caso do
 > louvafit-site), esse arquivo local tem precedência — é a fonte de verdade viva *daquele projeto*,
 > e vence em caso de divergência.
+>
+> **Outras cópias desta spec** (mesma regra nova precisa entrar nas três, ou o projeto com cópia
+> local ignora a mudança): `louvafit-site/docs/formato-planos.md` e
+> `plan-reader/docs/formato-planos.md` (fallback do plan-reader para projetos sem cópia própria).
 
 ## Estrutura canônica
 
