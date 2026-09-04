@@ -3,12 +3,47 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versionamento
 conforme [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [2.0.0] — 2026-09-04
 
-Em andamento: reestruturação da skill em roteador + referências por modo, entrevista em rodadas
-antes de formatar, corte de fases por entrega completa, marcador de dependência entre itens, padrão
-de refatoração ampla, Modo E (dividir plano grande em sub-planos) e marcador de consulta a skills do
-projeto. Fecha como `v2.0.0`.
+Nasceu de uma comparação com o pacote público `mattpocock/skills` — decidiu-se **não** virar uma
+caixa de ferramentas (múltiplas skills orquestradas): o fator de reuso das peças aqui é 1, então a
+extração só traria indireção. O problema real que aquele modelo resolve (custo de contexto) foi
+resolvido dividindo o **arquivo**, não a skill.
+
+### Alterado (breaking pra quem editava o `SKILL.md` direto)
+
+- **`SKILL.md` virou um roteador curto** (~80 linhas, era 262) que só decide o modo e aponta pra
+  `references/modo-*.md`. Cada modo (A, B, C, D) foi extraído pra seu próprio arquivo — lido só
+  quando aquele modo se aplica, em vez de carregar tudo em toda invocação.
+- **Modo A** ganhou uma **entrevista em rodadas** antes de formatar (fronteira de perguntas
+  respondíveis agora, uma rodada via `AskUserQuestion` com recomendação em cada uma, recalcula e
+  repete) quando o plano bruto tem decisão em aberto — inspirada no `grilling` do
+  `mattpocock/skills`, adaptada como técnica interna em vez de skill separada.
+- **Fases passam a preferir corte por entrega completa** (ponta a ponta, demonstrável) em vez de
+  corte por camada técnica, com duas exceções documentadas: fase de fundação e refatoração ampla.
+- **Modo B** ganhou um passo novo: antes de implementar item marcado `(consultar: <skill>)`, aciona
+  a skill citada.
+
+### Adicionado
+
+- **Modo E** — dividir plano grande (~6 fases/~40 itens) em sub-planos independentes
+  (`plans/<dir>/NN-<slug>.md`), com `plano.md` virando índice. Novo script
+  `scripts/save_subplano.mjs` (numeração automática, trava anti-sobrescrita).
+- **Marcador `(bloqueado por: N.M)`** em itens — dependência que a ordem das fases não captura.
+- **Marcador `(consultar: <skill>)`** em itens que criam arquivo/tabela/policy/RPC/rota — resolve o
+  problema de skills de arquitetura/segurança do projeto (ex. `louvafit-architect`) dispararem
+  sozinhas mas não confiavelmente na hora de implementar: virou checkbox no plano.
+- **`references/padrao-refatoracao-ampla.md`** — padrão expandir → migrar em lotes → contrair, para
+  mudanças que atingem muitos pontos de uma vez e não cabem em fatia vertical.
+- **Repositório GitHub próprio, privado** — <https://github.com/abrahaofv/formatar-plano> — com
+  esta versão marcando o fim da reestruturação. `README.md` novo documentando instalação em outra
+  máquina.
+
+### Fora desta versão, registrado como backlog
+
+Convenção de tratamento de erros (domain error / panic / infrastructure, baseada no material de
+Scott Wlaschin sobre Railway Oriented Programming) e modelagem de tipo — decidido que pertencem ao
+`louvafit-architect`, não a esta skill; ver o plano da v2.0 para o racional completo.
 
 ## [1.0.0] — 2026-09-04
 
@@ -31,5 +66,5 @@ mudanças passam a ser rastreáveis.
 - **Suíte de avaliação** com 4 casos em `evals/evals.json`.
 - **Template offline** em `assets/template-plano.md`.
 
-[Não lançado]: https://github.com/abrahaofv/formatar-plano/compare/v1.0.0...HEAD
+[2.0.0]: https://github.com/abrahaofv/formatar-plano/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/abrahaofv/formatar-plano/releases/tag/v1.0.0
