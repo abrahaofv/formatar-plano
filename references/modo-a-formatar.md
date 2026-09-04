@@ -58,6 +58,12 @@ Objetivo: transformar um plano bruto no formato canônico e gravá-lo em
    - Itens `- [ ] N.M Texto`, numerados sequencialmente dentro da fase. Quando um item só puder
      começar depois de outro que **não** é o anterior imediato, marque no fim da linha:
      `(bloqueado por: N.M)` (ver [formato.md](formato.md#dependência-entre-itens)).
+   - **Marcador de consulta a skills do projeto**: se o item cria arquivo novo, tabela, policy, RPC
+     ou rota, verifique se há skill de arquitetura ou segurança disponível na sessão para este
+     projeto (ex.: `louvafit-architect`, `louvafit-security`) e, se houver, marque
+     `(consultar: <skill>)` no fim da linha — mais de uma cabe no mesmo item, separadas por vírgula
+     (ver [formato.md](formato.md#marcador-de-consulta-a-skills-do-projeto)). Nenhum marcador em
+     projeto sem skill aplicável.
    - **Preserve todo o conteúdo** — cada bullet/ação do original vira um item; não invente nem resuma.
    - **Não** inclua o bloco `<!-- planos-runner:anotacoes -->` (é a ferramenta `/planos` que cria).
 5. **Preencha a linha de metadata** logo abaixo do título, com data+hora atuais nos dois campos.

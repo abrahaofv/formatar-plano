@@ -55,6 +55,23 @@ item só puder começar depois de outro que não é o anterior imediato, marque 
 - É texto puro no fim do item: o parser trata como parte do texto, não quebra o `/planos` nem a
   contagem de progresso.
 
+## Marcador de consulta a skills do projeto
+
+Quando um item cria arquivo novo, tabela, policy, RPC ou rota — decisão estrutural que uma skill de
+arquitetura ou segurança do projeto (quando existir uma disponível na sessão) deveria opinar antes
+do código ser escrito — marque no fim da linha:
+
+`- [ ] 2.1 Definir onde vive o service novo (consultar: louvafit-architect)`
+
+- Um marcador por skill relevante; mais de uma cabe no mesmo item: `(consultar: louvafit-architect,
+  louvafit-security)`.
+- Só em projetos que têm skill aplicável disponível na sessão — nenhum projeto sem isso ganha
+  marcador vazio ou genérico.
+- Convive com `(bloqueado por: N.M)` no mesmo item, nessa ordem:
+  `(bloqueado por: 1.4) (consultar: louvafit-architect)`.
+- Também é texto puro — mesma garantia do marcador de dependência, não quebra o parser nem a
+  contagem de progresso.
+
 ## Bloco gerenciado (NÃO editar à mão — com 1 exceção)
 
 ```

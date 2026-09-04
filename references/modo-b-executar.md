@@ -5,12 +5,16 @@ colidir com a ferramenta `/planos`.
 
 1. **Localize o plano** correspondente à tarefa atual em `plans/**` (normalmente o que você acabou
    de criar no Modo A, ou o que o usuário aprovou). Leia-o.
-2. **Ao concluir um item ou fase**, marque a checkbox no corpo: `- [ ]` → `- [x]`. Isso é uma edição
+2. **Antes de implementar um item marcado `(consultar: <skill>)`**, acione a skill citada e só
+   depois escreva código. Se a consulta mudar a decisão em relação ao que o item dizia (outro
+   arquivo, outra tabela, outra abordagem), registre isso no `## Registro de execução` (passo 5
+   abaixo) — não silenciosamente troque o plano.
+3. **Ao concluir um item ou fase**, marque a checkbox no corpo: `- [ ]` → `- [x]`. Isso é uma edição
    direta sancionada pelo `CLAUDE.md`. Não altere o texto do item além da checkbox; não remova nada.
-3. **Bumpe `Atualizado:`** na **mesma edição** — troque a data/hora do campo `Atualizado` para agora
+4. **Bumpe `Atualizado:`** na **mesma edição** — troque a data/hora do campo `Atualizado` para agora
    (`date "+%Y-%m-%d %H:%M:%S"`). Preserve o campo `Criado`. Essa é a regra de datas do projeto para
    edições diretas do `.md`.
-4. **Registre andamento, pendências e bugs** numa seção própria — crie/estenda uma seção
+5. **Registre andamento, pendências e bugs** numa seção própria — crie/estenda uma seção
    `## Registro de execução` perto do fim do arquivo (ou use uma seção `## Pendências / riscos` já
    existente). Cada entrada com data e, quando útil, o hash do commit. Exemplo:
    ```markdown
@@ -32,7 +36,7 @@ colidir com a ferramenta `/planos`.
    — só adicione a tag na linha que você acabou de corrigir. Se a correção depender de verificação
    manual no navegador (login, dado real) que você não pode fazer, **não** marque `[resolvido]` —
    documente o que falta em `## Registro de execução` e deixe a marcação para o usuário.
-5. **Status final**: quando **todos** os itens estiverem `- [x]`, adicione uma seção `## Status Final`
+6. **Status final**: quando **todos** os itens estiverem `- [x]`, adicione uma seção `## Status Final`
    resumindo a conclusão (o que ficou pronto, o que ficou fora de escopo). Logo em seguida, siga
    para o **Modo C** (propor plano de teste manual) e, depois de resolvido, para o **Modo D**
    (propor arquivar em `plans/concluidos/`) — nessa ordem, porque o Modo D move a pasta inteira e
