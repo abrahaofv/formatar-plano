@@ -10,8 +10,8 @@ Mantém os planos de qualquer projeto em conformidade com o formato canônico (t
 `/planos` (Plan Runner) do LouvaFit sabe abrir, contar progresso, anotar e marcar bugs, quando
 presente.
 
-A skill tem quatro modos. Decida qual se aplica e **leia só o arquivo daquele modo** — cada um vive
-em `references/`, separado deste roteador. Carregar os quatro de uma vez para uma tarefa que só
+A skill tem cinco modos. Decida qual se aplica e **leia só o arquivo daquele modo** — cada um vive
+em `references/`, separado deste roteador. Carregar os cinco de uma vez para uma tarefa que só
 precisa de um (ex.: marcar uma checkbox) desperdiça contexto à toa.
 
 ## Fonte do formato
@@ -46,7 +46,7 @@ Ao desenhar fases no Modo A, uma mudança que atinge muitos pontos de uma vez (r
 usada em dezenas de arquivos, unificar utilitário duplicado) não cabe em fatia vertical — ver
 [references/padrao-refatoracao-ampla.md](references/padrao-refatoracao-ampla.md).
 
-## Regras invioláveis (valem nos quatro modos)
+## Regras invioláveis (valem nos cinco modos)
 
 - **Título** na linha 1 (`# `) e **fases** `### Fase N — Nome` são load-bearing — são as regras do
   formato em si (ver [references/formato.md](references/formato.md)). No LouvaFit, quem impõe isso

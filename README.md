@@ -1,7 +1,7 @@
 # formatar-plano
 
-Skill do Claude Code que mantém os planos de qualquer projeto num formato canônico único, e os
-acompanha do nascimento ao arquivamento.
+Skill no formato `SKILL.md` (compatível com **Claude Code** e **Codex CLI**) que mantém os planos
+de qualquer projeto num formato canônico único, e os acompanha do nascimento ao arquivamento.
 
 Ela é **model-invoked**: dispara sozinha quando o contexto pede (saiu do plan mode, concluiu uma
 fase, pediu um plano de teste), sem precisar de comando digitado.
@@ -10,10 +10,11 @@ fase, pediu um plano de teste), sem precisar de comando digitado.
 
 | Modo | Quando dispara | O que faz |
 |---|---|---|
-| **A — formatar & salvar** | Plano novo, recém-aprovado no plan mode | Reestrutura no formato canônico e grava em `plans/AAAA-MM-DD-<slug>/plano.md` |
-| **B — acompanhar execução** | Item ou fase concluído durante a implementação | Marca `- [x]`, bumpa `Atualizado:`, registra andamento e bugs |
+| **A — formatar & salvar** | Plano novo, recém-aprovado no plan mode | Reestrutura no formato canônico, faz a entrevista em rodadas se sobrou decisão em aberto, e grava em `plans/AAAA-MM-DD-<slug>/plano.md` |
+| **B — acompanhar execução** | Item ou fase concluído durante a implementação | Marca `- [x]`, bumpa `Atualizado:`, registra andamento e bugs; aciona skills marcadas `(consultar: ...)` antes de implementar o item |
 | **C — plano de teste manual** | O plano chegou a 100% | Propõe e gera um roteiro de QA na mesma pasta |
 | **D — arquivar** | Depois do Modo C | Propõe mover a pasta para `plans/concluidos/` |
+| **E — dividir em sub-planos** | Plano grande (~6 fases/~40 itens), no Modo A antes de salvar ou no Modo B quando cresceu | Propõe dividir em `plans/<dir>/NN-<slug>.md`, com `plano.md` virando índice |
 
 O formato que ela produz é o mesmo que o **plan-reader** (ferramenta `/planos`) sabe abrir, contar
 progresso, anotar e marcar bugs.
@@ -22,7 +23,7 @@ progresso, anotar e marcar bugs.
 
 Node.js. Os três scripts de gravação são Node puro, sem nenhuma dependência — não há `npm install`.
 
-## Instalar em outra máquina
+## Instalar no Claude Code
 
 **1. Clonar na pasta de skills** (o caminho importa: é onde o Claude Code procura):
 
@@ -57,16 +58,41 @@ deixa o repo visível de lá sem mover a pasta real (o carregador de skills nunc
 cmd //c mklink /J "C:\git\formatar-plano" "C:\Users\<voce>\.claude\skills\formatar-plano"
 ```
 
+## Instalar no Codex CLI
+
+O Codex CLI lê o mesmo formato `SKILL.md` (manifesto + `scripts/`/`references/`/`assets/`
+opcionais), mas escaneia pastas diferentes das do Claude Code — nível de usuário em
+`~/.agents/skills/`, ou por repositório em `.agents/skills/` (ver
+[developers.openai.com/codex/skills](https://developers.openai.com/codex/skills.md)). Em vez de
+clonar uma segunda cópia (que dessincroniza da primeira sem aviso), aponte uma junction para a
+mesma pasta real já clonada para o Claude Code:
+
+```bash
+cmd //c mklink /J "C:\Users\<voce>\.agents\skills\formatar-plano" "C:\Users\<voce>\.claude\skills\formatar-plano"
+```
+
+Codex detecta mudanças na skill automaticamente; se uma atualização não aparecer, reinicie a
+sessão do Codex. Não há hook de plan mode no Codex (isso é específico do Claude Code) — os Modos A
+e E continuam funcionando por gatilho de descrição normalmente, só a lembrança extra pós-plan-mode
+não existe lá.
+
 ## Arquivos
 
 | Caminho | Papel |
 |---|---|
-| `SKILL.md` | Definição da skill: gatilhos, os modos e as regras invioláveis |
+| `SKILL.md` | Roteador: gatilhos, como decidir entre os cinco modos, regras invioláveis |
 | `references/formato.md` | Spec canônica do formato de plano (embutida, vale em qualquer projeto) |
+| `references/modo-a-formatar.md` | Modo A — entrevista em rodadas, corte por entrega completa, formatar e salvar |
+| `references/modo-b-executar.md` | Modo B — acompanhar execução, consultar skills marcadas no item |
+| `references/modo-c-teste.md` | Modo C — gerar plano de teste manual ao chegar a 100% |
+| `references/modo-d-arquivar.md` | Modo D — arquivar em `plans/concluidos/` |
+| `references/modo-e-dividir.md` | Modo E — dividir plano grande em sub-planos |
+| `references/padrao-refatoracao-ampla.md` | Padrão expandir → migrar em lotes → contrair, para mudanças que não cabem em fatia vertical |
 | `scripts/save_plano.mjs` | Grava o plano com slug/data corretos e trava anti-sobrescrita por UID |
 | `scripts/save_teste_plano.mjs` | Grava o plano de teste manual ao lado do plano de implementação |
+| `scripts/save_subplano.mjs` | Grava um sub-plano do Modo E na pasta do plano-índice, numeração automática |
 | `scripts/mover_concluidos.mjs` | Move a pasta inteira do plano para `plans/concluidos/` |
-| `scripts/planmode_hook.mjs` | Hook `PostToolUse`/`ExitPlanMode` que lembra a skill |
+| `scripts/planmode_hook.mjs` | Hook `PostToolUse`/`ExitPlanMode` que lembra a skill (só Claude Code) |
 | `evals/evals.json` | Casos de avaliação da skill |
 | `assets/template-plano.md` | Template de plano em branco (fallback offline) |
 
