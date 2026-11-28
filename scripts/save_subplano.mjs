@@ -21,6 +21,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { vincularConversa } from './vincular_conversa.mjs';
 
 function parseArgs(argv) {
   const args = { json: false, stdin: false };
@@ -147,6 +148,7 @@ function main() {
   if (path.extname(target) !== '.md') fail('destino não é .md — recusado');
 
   fs.writeFileSync(target, content, 'utf-8');
+  vincularConversa(target);
 
   if (args.json) {
     process.stdout.write(JSON.stringify({ path: target, dir: targetDir, filename, seq, slug, title }, null, 2) + '\n');

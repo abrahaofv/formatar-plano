@@ -93,6 +93,26 @@ livre `## Registro de execução`.
 validação depende de verificação manual no navegador (login, dado real) que você não pode fazer,
 não marque — deixe para o usuário e documente no `## Registro de execução`.
 
+## Topo com o caminho e os links da conversa
+
+Gerado pela skill `link-conversa` (opcional) logo abaixo da linha de metadata, uma informação por
+linha:
+
+```markdown
+> **Arquivo:** `C:\git\projeto\plans\2026-11-27-exemplo\plano.md`
+> **Conversa:** Título da conversa · 27/11/2026 22:05
+> **VS Code:** [abrir](vscode://anthropic.claude-code/open?session=<id>) `vscode://anthropic.claude-code/open?session=<id>`
+> **Terminal:** `cd "C:\git"; claude --resume <id>`
+> **Anterior:** Título · data · [abrir](vscode://…) · `cd "C:\git"; claude --resume <id>`
+```
+
+- Não editar à mão: o script reconhece o bloco pelos rótulos e só altera o que vem antes do
+  primeiro `##`.
+- Não usa `**Criado:**`/`**Atualizado:**` e não conta como edição (`Atualizado` não muda).
+- A conversa atual muda quando outra conversa cita o caminho do plano na mensagem ou altera o
+  arquivo; ficam até 5 anteriores. Ao arquivar, o caminho é atualizado.
+- Os links valem só no computador onde a conversa aconteceu. Plano sem o bloco continua válido.
+
 ## Regra de datas
 
 - Criar plano: `Criado` e `Atualizado` = agora.

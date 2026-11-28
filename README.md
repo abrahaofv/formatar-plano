@@ -23,6 +23,9 @@ progresso, anotar e marcar bugs.
 
 Node.js. Os três scripts de gravação são Node puro, sem nenhuma dependência — não há `npm install`.
 
+Opcional: a skill irmã `link-conversa` (`~/.claude/skills/link-conversa/`) escreve no topo de cada
+plano o caminho do arquivo e os links para reabrir a conversa. Sem ela, tudo funciona sem o bloco.
+
 ## Instalar no Claude Code
 
 **1. Clonar na pasta de skills** (o caminho importa: é onde o Claude Code procura):
@@ -92,6 +95,7 @@ não existe lá.
 | `scripts/save_teste_plano.mjs` | Grava o plano de teste manual ao lado do plano de implementação |
 | `scripts/save_subplano.mjs` | Grava um sub-plano do Modo E na pasta do plano-índice, numeração automática |
 | `scripts/mover_concluidos.mjs` | Move a pasta inteira do plano para `plans/concluidos/` |
+| `scripts/vincular_conversa.mjs` | Chama a skill `link-conversa` para escrever o caminho e os links da conversa no topo |
 | `scripts/planmode_hook.mjs` | Hook `PostToolUse`/`ExitPlanMode` que lembra a skill (só Claude Code) |
 | `evals/evals.json` | Casos de avaliação da skill |
 | `assets/template-plano.md` | Template de plano em branco (fallback offline) |

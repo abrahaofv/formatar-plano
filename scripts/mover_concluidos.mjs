@@ -23,6 +23,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { vincularPasta } from './vincular_conversa.mjs';
 
 function parseArgs(argv) {
   const args = { json: false };
@@ -96,6 +97,7 @@ function main() {
 
   fs.mkdirSync(path.dirname(destDir), { recursive: true });
   fs.renameSync(srcDir, destDir);
+  vincularPasta(destDir);
 
   // Limpeza best-effort da pasta-mãe da origem, se ficou vazia (nunca a própria plans/).
   const srcParent = path.dirname(srcDir);

@@ -3,6 +3,16 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versionamento
 conforme [SemVer](https://semver.org/lang/pt-BR/).
 
+## [2.1.0] — 2026-11-27
+
+### Adicionado
+
+- **Topo dos planos** com o caminho completo do arquivo e os links para reabrir a conversa (VS Code
+  e terminal), com até 5 conversas anteriores. Depende da skill irmã `link-conversa`, opcional.
+- `scripts/vincular_conversa.mjs`, chamado por `save_plano.mjs`, `save_subplano.mjs`,
+  `save_teste_plano.mjs` e `mover_concluidos.mjs` (ao arquivar, o caminho do topo é atualizado).
+- Modo B: atualizar o topo ao retomar um plano citado só pelo nome.
+
 ## [2.0.0] — 2026-09-04
 
 Nasceu de uma comparação com o pacote público `mattpocock/skills` — decidiu-se **não** virar uma

@@ -15,6 +15,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { vincularConversa } from './vincular_conversa.mjs';
 
 function parseArgs(argv) {
   const args = { json: false, stdin: false };
@@ -137,6 +138,7 @@ function main() {
 
   fs.mkdirSync(targetDir, { recursive: true });
   fs.writeFileSync(target, content, 'utf-8');
+  vincularConversa(target);
 
   if (args.json) {
     process.stdout.write(JSON.stringify({ path: target, dir: targetDir, slug, title }, null, 2) + '\n');

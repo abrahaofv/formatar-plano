@@ -59,6 +59,10 @@ usada em dezenas de arquivos, unificar utilitário duplicado) não cabe em fatia
   após a criação; `Atualizado` = agora em toda edição direta.
 - **Não dependa do local-server nem do OpenRouter** — você mesmo formata inline. O endpoint
   `POST /planos/format` continua existindo para a UI admin, em paralelo; não é chamado por esta skill.
+- **Topo com o caminho e os links da conversa**: os scripts de salvar e arquivar chamam a skill
+  `link-conversa` sozinhos, e hooks atualizam o link quando outra conversa cita ou altera o plano.
+  Não escreva nem corrija esse bloco à mão (ver [references/formato.md](references/formato.md)).
+  Se a skill não estiver instalada, o plano é salvo sem o bloco.
 - **Confinar a `plans/`** — o script `save_plano.mjs` recusa caminhos fora de `plans/` e exige `.md`.
 
 ## Arquivos desta skill
@@ -77,6 +81,8 @@ usada em dezenas de arquivos, unificar utilitário duplicado) não cabe em fatia
 - `scripts/mover_concluidos.mjs` — move a pasta inteira do plano (Modo D) de `plans/<dir>/` para
   `plans/concluidos/<dir>/`, trava anti-sobrescrita por UID no nome da pasta de destino, limpeza
   best-effort da pasta-mãe se ficar vazia. Node, sem deps.
+- `scripts/vincular_conversa.mjs` — usado pelos scripts de gravação e arquivamento para pedir à
+  skill `link-conversa` o topo com o caminho e os links da conversa (opcional).
 - `scripts/planmode_hook.mjs` — hook `PostToolUse`/`ExitPlanMode` (registrado no `settings.json`
   global) que lembra a skill assim que um plano é aprovado.
 - `assets/template-plano.md` — cópia do `plans/_template-plano.md` (fallback offline).

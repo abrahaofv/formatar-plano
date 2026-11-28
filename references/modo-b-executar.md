@@ -4,7 +4,12 @@ Objetivo: manter o `.md` do plano em execução como um documento vivo, sem queb
 colidir com a ferramenta `/planos`.
 
 1. **Localize o plano** correspondente à tarefa atual em `plans/**` (normalmente o que você acabou
-   de criar no Modo A, ou o que o usuário aprovou). Leia-o.
+   de criar no Modo A, ou o que o usuário aprovou). Se a mensagem citou o plano só pelo nome (sem
+   caminho), atualize antes o topo com os links desta conversa (se a skill `link-conversa` estiver
+   instalada), e então leia-o:
+   ```bash
+   node "$HOME/.claude/skills/link-conversa/scripts/link-conversa.mjs" --plano "<caminho do plano.md>"
+   ```
 2. **Antes de implementar um item marcado `(consultar: <skill>)`**, acione a skill citada e só
    depois escreva código. Se a consulta mudar a decisão em relação ao que o item dizia (outro
    arquivo, outra tabela, outra abordagem), registre isso no `## Registro de execução` (passo 5

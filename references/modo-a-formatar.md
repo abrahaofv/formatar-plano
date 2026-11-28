@@ -82,5 +82,7 @@ Objetivo: transformar um plano bruto no formato canônico e gravá-lo em
    `plans/` automaticamente se ainda não existir no projeto), e **se já existir**, cria
    `plans/YYYY-MM-DD-<slug>-<uid>/plano.md` em vez de sobrescrever. Ele valida que o conteúdo tem
    título + fase e confina a escrita a `plans/`. Imprime o caminho final.
-7. **Relate** ao usuário o caminho salvo. Não peça confirmação antes de salvar (decisão do usuário:
+7. O script já escreveu no topo o caminho completo e os links desta conversa (skill
+   `link-conversa`); **releia o arquivo antes de editá-lo**.
+8. **Relate** ao usuário o caminho salvo. Não peça confirmação antes de salvar (decisão do usuário:
    salvar direto), mas o script já garante que nada existente é sobrescrito.
