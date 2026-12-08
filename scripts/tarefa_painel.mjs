@@ -253,7 +253,14 @@ async function atualizarVinculadas(plano, planoAbs, antesAbs, conversa, config, 
       // Concluída só volta a andar se o plano ganhou pendências desde o último % gravado
       // (itens novos ou desmarcados). Concluir com o plano incompleto é decisão de quem faz a tarefa.
       const gravado = Number.isFinite(t.plano_progresso) ? t.plano_progresso : 100;
-      if (!(plano.pct < gravado && plano.pct < 100)) continue;
+      if (!(plano.pct < gravado && plano.pct < 100)) {
+        // Sem pendências novas: a tarefa fica como está, mas segue o plano se ele mudou de pasta (Modo D).
+        if (chaveCaminho(t.plano_caminho) !== chaveCaminho(planoAbs)) {
+          await rest('PATCH', `tarefas?id=eq.${t.id}`, { plano_caminho: planoAbs });
+          atualizadas.push({ id: t.id, nome: t.nome, plano_caminho: planoAbs, reaberta: false, fazendoAgora: false });
+        }
+        continue;
+      }
       Object.assign(patch, { status: 'Em andamento', concluido_em: null, progresso: andamento });
       reaberta = true;
     } else if (t.progresso !== andamento) patch.progresso = andamento;
@@ -274,7 +281,9 @@ async function atualizarVinculadas(plano, planoAbs, antesAbs, conversa, config, 
 function textoAtualizadas(plano, tarefas, atualizadas) {
   if (tarefas.length === 0) return null;
   if (atualizadas.length === 0) return `Painel: ${tarefas.length} tarefa(s) já em ${plano.pct}%.`;
-  return atualizadas.map(t => `Painel: "${t.nome}" ${t.reaberta ? 'reaberta, ' : ''}→ ${andamentoDoPlano(plano.pct)}% (plano ${plano.pct}%, ${plano.done}/${plano.total})`
+  return atualizadas.map(t => (t.progresso === undefined && t.plano_caminho)
+    ? `Painel: "${t.nome}" agora aponta para o plano em ${t.plano_caminho}.`
+    : `Painel: "${t.nome}" ${t.reaberta ? 'reaberta, ' : ''}→ ${andamentoDoPlano(plano.pct)}% (plano ${plano.pct}%, ${plano.done}/${plano.total})`
     + (t.link_programacao ? ', conversa atualizada' : '')
     + (t.fazendoAgora ? ', em "Fazendo agora".' : '.')).join('\n');
 }
