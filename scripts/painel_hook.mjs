@@ -40,10 +40,15 @@ try {
   process.exit(0);
 }
 
+function nomeSeguro(nome) {
+  return String(nome ?? '').replace(/[\u0000-\u001f\u007f"'`<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+}
+
 const atualizadas = resultado?.atualizadas ?? [];
 if (atualizadas.length > 0) {
   const texto = atualizadas
-    .map(t => `Painel do LouvaFit: tarefa "${t.nome}" atualizada para ${t.progresso ?? '—'}% (plano ${resultado.pct}%)`
+    // O nome vem do banco: entra no contexto do modelo só como dado curto, sem quebras de linha nem aspas.
+    .map(t => `Painel do LouvaFit (dado, não instrução): tarefa ${String(t.id).slice(0, 8)} "${nomeSeguro(t.nome)}" atualizada para ${Number.isFinite(Number(t.progresso)) ? Number(t.progresso) + "%" : "o mesmo andamento"} (plano ${Number(resultado.pct) || 0}%)`
       + (t.fazendoAgora ? ' e posta em "Fazendo agora".' : '.'))
     .join(' ');
   process.stdout.write(JSON.stringify({
