@@ -6,6 +6,8 @@
 //   node tarefa_painel.mjs criar    --plano <plano.md> [--json]
 //   node tarefa_painel.mjs vincular --plano <plano.md> --tarefa <id> [--json]
 //   node tarefa_painel.mjs abertas  [--json]   (tarefas de Programação abertas e sem plano)
+//   node tarefa_painel.mjs garantir --plano <plano.md> [--sessao <id>] [--json]
+//   node tarefa_painel.mjs play     --sessao <id> [--json]
 //
 // sync     grava o % do plano nas tarefas vinculadas (progresso = min(99, pct); plano_progresso = pct),
 //          a mesma regra da tela de tarefas (useSincronizarPlanos). Nunca toca tarefa Concluída/Cancelada.
@@ -13,6 +15,11 @@
 // criar    cria a tarefa: categoria Programação, Em andamento, fazer hoje, plano e conversa vinculados,
 //          descrição = ## Context. Não duplica se já houver tarefa com aquele plano.
 // vincular liga o plano a uma tarefa existente e roda o sync.
+// garantir o que o hook roda a cada edição de plano: sync se já há tarefa; senão vincula a tarefa aberta
+//          da mesma conversa; senão cria (só para plano.md com # e ### Fase, fora de concluidos/teste).
+//          Também grava a conversa atual, reabre tarefa Concluída cujo plano ganhou pendências e dá play.
+// play     "Fazendo agora" na tarefa aberta cuja conversa (link_programacao) é a sessão dada. O hook roda
+//          a cada edição de arquivo da conversa, com cache de 10 min.
 //
 // Credenciais: VITE_SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY do .env do louvafit-site (painel.config.json
 // ou LOUVAFIT_ENV mudam o caminho). A chave nunca é impressa. Falha de rede ou .env ausente: avisa numa
@@ -37,7 +44,9 @@ function parseArgs(argv) {
     else if (a === '--plano') args.plano = argv[++i];
     else if (a === '--antes') args.antes = argv[++i];
     else if (a === '--tarefa') args.tarefa = argv[++i];
+    else if (a === '--sessao') args.sessao = argv[++i];
     else if (a === '--quiet') args.quiet = true;
+    else if (a === '--sem-play') args.semPlay = true;
     else sair(`argumento desconhecido: ${a}`, 1);
   }
   return args;
@@ -174,12 +183,21 @@ function lerPlano(caminho) {
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
   const titulo = (conteudo.match(/^#\s+(.+)$/m)?.[1] ?? path.basename(path.dirname(caminho))).trim();
   const ctx = conteudo.match(/^## Context[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m)?.[1]?.trim() ?? '';
-  const conversa = conteudo.match(/vscode:\/\/anthropic\.claude-code\/open\?session=[0-9a-f-]+/i)?.[0] ?? null;
-  return { conteudo, done, total, pct, titulo, contexto: ctx, conversa };
+  // Conversa atual = linha **VS Code:** do bloco da link-conversa; as **Anterior:** são conversas passadas.
+  const topo = conteudo.split(/^##\s/m)[0];
+  const linhaVsCode = topo.split('\n').find(l => /^>\s*\*\*VS Code:\*\*/.test(l)) ?? topo;
+  const conversa = linhaVsCode.match(URI_RE)?.[0] ?? null;
+  const fases = /^###\s+Fase\s+/im.test(conteudo);
+  return { conteudo, done, total, pct, titulo, contexto: ctx, conversa, fases, temTitulo: /^#\s+\S/m.test(conteudo) };
 }
 
 // Mesma regra de andamentoDoPlano (louvafit-site src/lib/planReader.ts): 100% concluiria a tarefa
 // pelo trigger tarefas_progresso, e concluir é decisão de quem faz a tarefa.
+const URI_RE = /vscode:\/\/anthropic\.claude-code\/open\?session=[0-9a-f-]+/i;
+const SESSAO_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const uriDaSessao = id => (SESSAO_RE.test(String(id ?? '')) ? `vscode://anthropic.claude-code/open?session=${id}` : null);
+const idDoLink = link => String(link ?? '').match(/open\?session=([0-9a-f-]+)/i)?.[1]?.toLowerCase() ?? null;
+
 const andamentoDoPlano = pct => Math.min(99, Math.max(0, Math.round(pct)));
 
 function hojeLocal() {
@@ -190,7 +208,7 @@ function hojeLocal() {
 // ---------- comandos ----------
 
 async function tarefasComPlano() {
-  return rest('GET', 'tarefas?select=id,nome,status,progresso,plano_caminho,plano_progresso,link_programacao'
+  return rest('GET', 'tarefas?select=id,nome,status,progresso,plano_caminho,plano_progresso,link_programacao,arquivada'
     + '&arquivada=eq.false&plano_caminho=not.is.null');
 }
 
@@ -208,42 +226,124 @@ async function iniciarFazendoAgora(tarefaId, config) {
   return true;
 }
 
-async function cmdSync(planoAbs, antesAbs, config) {
-  const plano = lerPlano(planoAbs);
+async function playSeguro(tarefaId, config) {
+  if (ARGS.semPlay) return false;
+  try {
+    return await iniciarFazendoAgora(tarefaId, config);
+  } catch (err) {
+    console.error(`tarefa_painel: tarefa gravada, mas "Fazendo agora" falhou: ${err.message}`);
+    return false;
+  }
+}
+
+// Atualiza as tarefas já ligadas ao plano. `conversa` é o link da conversa atual (ou null).
+// playSempre: abre "Fazendo agora" em toda chamada (hook = estamos editando o plano); sem ele, só quando o % muda.
+async function atualizarVinculadas(plano, planoAbs, antesAbs, conversa, config, { playSempre = false } = {}) {
   const alvos = new Set([chaveCaminho(planoAbs)]);
   if (antesAbs) alvos.add(chaveCaminho(antesAbs));
   const tarefas = (await tarefasComPlano()).filter(t => alvos.has(chaveCaminho(t.plano_caminho)));
 
   const atualizadas = [];
   for (const t of tarefas) {
-    if (ENCERRADAS.has(t.status)) continue;
+    if (t.status === 'Cancelado') continue;
     const patch = {};
     const andamento = andamentoDoPlano(plano.pct);
-    if (t.progresso !== andamento) patch.progresso = andamento;
+    let reaberta = false;
+    if (t.status === 'Concluído') {
+      // Concluída só volta a andar se o plano ganhou pendências desde o último % gravado
+      // (itens novos ou desmarcados). Concluir com o plano incompleto é decisão de quem faz a tarefa.
+      const gravado = Number.isFinite(t.plano_progresso) ? t.plano_progresso : 100;
+      if (!(plano.pct < gravado && plano.pct < 100)) continue;
+      Object.assign(patch, { status: 'Em andamento', concluido_em: null, progresso: andamento });
+      reaberta = true;
+    } else if (t.progresso !== andamento) patch.progresso = andamento;
     if (t.plano_progresso !== plano.pct) patch.plano_progresso = plano.pct;
     if (chaveCaminho(t.plano_caminho) !== chaveCaminho(planoAbs)) patch.plano_caminho = planoAbs;
-    if (Object.keys(patch).length === 0) continue;
-    await rest('PATCH', `tarefas?id=eq.${t.id}`, patch);
-    // O plano andou: estamos trabalhando nele. Só abre sessão quando o % mudou, não numa simples troca de caminho.
-    let fazendoAgora = false;
-    if (patch.plano_progresso !== undefined || patch.progresso !== undefined) {
-      try {
-        fazendoAgora = await iniciarFazendoAgora(t.id, config);
-      } catch (err) {
-        console.error(`tarefa_painel: andamento gravado, mas "Fazendo agora" falhou: ${err.message}`);
-      }
-    }
-    atualizadas.push({ id: t.id, nome: t.nome, ...patch, fazendoAgora });
+    if (conversa && idDoLink(t.link_programacao) !== idDoLink(conversa)) patch.link_programacao = conversa;
+
+    const mudouPct = patch.plano_progresso !== undefined || patch.progresso !== undefined;
+    if (Object.keys(patch).length > 0) await rest('PATCH', `tarefas?id=eq.${t.id}`, patch);
+    // Só abre sessão quando estamos trabalhando no plano, não numa simples troca de caminho (Modo D).
+    const fazendoAgora = (playSempre || mudouPct) && !antesAbs ? await playSeguro(t.id, config) : false;
+    if (Object.keys(patch).length === 0 && !fazendoAgora) continue;
+    atualizadas.push({ id: t.id, nome: t.nome, ...patch, reaberta, fazendoAgora });
   }
+  return { tarefas, atualizadas };
+}
+
+function textoAtualizadas(plano, tarefas, atualizadas) {
+  if (tarefas.length === 0) return null;
+  if (atualizadas.length === 0) return `Painel: ${tarefas.length} tarefa(s) já em ${plano.pct}%.`;
+  return atualizadas.map(t => `Painel: "${t.nome}" ${t.reaberta ? 'reaberta, ' : ''}→ ${andamentoDoPlano(plano.pct)}% (plano ${plano.pct}%, ${plano.done}/${plano.total})`
+    + (t.link_programacao ? ', conversa atualizada' : '')
+    + (t.fazendoAgora ? ', em "Fazendo agora".' : '.')).join('\n');
+}
+
+async function cmdSync(planoAbs, antesAbs, config) {
+  const plano = lerPlano(planoAbs);
+  const { tarefas, atualizadas } = await atualizarVinculadas(plano, planoAbs, antesAbs, plano.conversa, config);
   saida(
     { pct: plano.pct, done: plano.done, total: plano.total, vinculadas: tarefas.length, atualizadas },
-    tarefas.length === 0
-      ? null
-      : atualizadas.length === 0
-        ? `Painel: ${tarefas.length} tarefa(s) já em ${plano.pct}%.`
-        : atualizadas.map(t => `Painel: "${t.nome}" → ${andamentoDoPlano(plano.pct)}% (plano ${plano.pct}%, ${plano.done}/${plano.total})`
-          + (t.fazendoAgora ? ', em "Fazendo agora".' : '.')).join('\n'),
+    textoAtualizadas(plano, tarefas, atualizadas),
   );
+}
+
+// Plano que pode ganhar tarefa sozinho: plano.md com título e fases, fora de concluídos, testes e modelos.
+function podeCriarSozinho(planoAbs, plano) {
+  const p = planoAbs.replace(/\//g, '\\');
+  return /\\plano\.md$/i.test(p)
+    && !/\\plans\\concluidos\\/i.test(p)
+    && !/-Teste\.md$/i.test(p)
+    && !/\\_template/i.test(p)
+    && plano.temTitulo && plano.fases;
+}
+
+async function cmdGarantir(planoAbs, sessao, config) {
+  const plano = lerPlano(planoAbs);
+  // A conversa que está editando o plano é a atual, mesmo que o hook da link-conversa ainda não tenha
+  // reescrito o topo (os hooks rodam em paralelo).
+  const conversa = uriDaSessao(sessao) ?? plano.conversa;
+  const { tarefas, atualizadas } = await atualizarVinculadas(plano, planoAbs, null, conversa, config, { playSempre: true });
+  if (tarefas.length > 0) {
+    saida({ acao: 'sync', pct: plano.pct, done: plano.done, total: plano.total, vinculadas: tarefas.length, atualizadas },
+      textoAtualizadas(plano, tarefas, atualizadas));
+    return;
+  }
+  if (!podeCriarSozinho(planoAbs, plano)) {
+    saida({ acao: 'nada', pct: plano.pct, vinculadas: 0, atualizadas: [] }, null);
+    return;
+  }
+  // Tarefa aberta da mesma conversa, ainda sem plano: liga em vez de criar outra.
+  const id = idDoLink(conversa);
+  if (id) {
+    const [daConversa] = await rest('GET', `tarefas?select=id,nome,status&arquivada=eq.false&plano_caminho=is.null`
+      + `&status=not.in.(Concluído,Cancelado)&link_programacao=ilike.*${id}*&order=atualizado_em.desc&limit=1`);
+    if (daConversa) {
+      const patch = { plano_caminho: planoAbs, plano_progresso: plano.pct, progresso: andamentoDoPlano(plano.pct) };
+      await rest('PATCH', `tarefas?id=eq.${daConversa.id}`, patch);
+      const fazendoAgora = await playSeguro(daConversa.id, config);
+      saida({ acao: 'vinculada', pct: plano.pct, atualizadas: [{ id: daConversa.id, nome: daConversa.nome, ...patch, vinculada: true, fazendoAgora }] },
+        `Painel: plano ligado à tarefa "${daConversa.nome}" (${daConversa.id}) da mesma conversa, ${patch.progresso}%`
+          + (fazendoAgora ? ', em "Fazendo agora".' : '.'));
+      return;
+    }
+  }
+  return cmdCriar(planoAbs, config, { conversa, plano });
+}
+
+// "Estamos programando": edição de qualquer arquivo na conversa vinculada à tarefa dá play nela.
+async function cmdPlay(sessao, config) {
+  if (!SESSAO_RE.test(String(sessao ?? ''))) sair('falta --sessao <id da conversa>', 1);
+  const linhas = await rest('GET', `tarefas?select=id,nome,status&arquivada=eq.false`
+    + `&status=not.in.(Concluído,Cancelado)&link_programacao=ilike.*${sessao.toLowerCase()}*&order=atualizado_em.desc&limit=1`);
+  const t = linhas?.[0];
+  if (!t) {
+    saida({ acao: 'play', tarefa: null, atualizadas: [] }, null);
+    return;
+  }
+  const fazendoAgora = await playSeguro(t.id, config);
+  saida({ acao: 'play', tarefa: t.id, atualizadas: fazendoAgora ? [{ id: t.id, nome: t.nome, fazendoAgora }] : [] },
+    fazendoAgora ? `Painel: "${t.nome}" em "Fazendo agora".` : null);
 }
 
 async function donoDoPainel(email) {
@@ -260,10 +360,11 @@ async function donoDoPainel(email) {
   return { userId: u.id, avatar: u.user_metadata?.avatar_url ?? null };
 }
 
-async function cmdCriar(planoAbs, config) {
+async function cmdCriar(planoAbs, config, { conversa: conversaDada, plano: planoLido } = {}) {
   const email = config.responsavelEmail;
   if (!email) sair(`defina "responsavelEmail" em ${CONFIG_PATH}`, 1);
-  const plano = lerPlano(planoAbs);
+  const plano = planoLido ?? lerPlano(planoAbs);
+  const conversa = conversaDada ?? plano.conversa;
 
   const existente = (await tarefasComPlano()).find(t => chaveCaminho(t.plano_caminho) === chaveCaminho(planoAbs));
   if (existente) {
@@ -283,21 +384,17 @@ async function cmdCriar(planoAbs, config) {
     plano_caminho: planoAbs,
     plano_progresso: plano.pct,
     progresso: andamentoDoPlano(plano.pct),
-    link_programacao: plano.conversa,
+    link_programacao: conversa,
     user_id: dono.userId,
     criado_por_email: email,
     criado_por_avatar_url: dono.avatar,
   });
-  let fazendoAgora = false;
-  try {
-    fazendoAgora = await iniciarFazendoAgora(nova.id, config);
-  } catch (err) {
-    console.error(`tarefa_painel: tarefa criada, mas "Fazendo agora" falhou: ${err.message}`);
-  }
+  const fazendoAgora = await playSeguro(nova.id, config);
   saida(
-    { criada: true, tarefa: { id: nova.id, nome: nova.nome, conversa: plano.conversa, pct: plano.pct, fazendoAgora } },
+    { acao: 'criada', criada: true, pct: plano.pct, tarefa: { id: nova.id, nome: nova.nome, conversa, pct: plano.pct, fazendoAgora },
+      atualizadas: [{ id: nova.id, nome: nova.nome, progresso: andamentoDoPlano(plano.pct), criada: true, fazendoAgora }] },
     `Painel: tarefa "${nova.nome}" criada (${nova.id}), ${andamentoDoPlano(plano.pct)}%`
-      + (plano.conversa ? ', conversa vinculada' : ', sem link de conversa no topo do plano')
+      + (conversa ? ', conversa vinculada' : ', sem link de conversa no topo do plano')
       + (fazendoAgora ? ', em "Fazendo agora".' : '.'),
   );
 }
@@ -326,16 +423,20 @@ async function cmdAbertas(config) {
 async function main() {
   ARGS = parseArgs(process.argv);
   const config = lerConfig();
-  if (!['sync', 'criar', 'vincular', 'abertas'].includes(ARGS.cmd)) {
-    sair('uso: tarefa_painel.mjs sync|criar|vincular|abertas --plano <plano.md> [--tarefa <id>] [--antes <caminho>] [--json]', 1);
+  if (!['sync', 'criar', 'vincular', 'abertas', 'garantir', 'play'].includes(ARGS.cmd)) {
+    sair('uso: tarefa_painel.mjs sync|criar|vincular|abertas|garantir|play --plano <plano.md> [--tarefa <id>] [--antes <caminho>] [--sessao <id>] [--json]', 1);
   }
-  if (ARGS.cmd !== 'abertas' && !ARGS.plano) sair('falta --plano <caminho do plano.md>', 1);
+  if (!['abertas', 'play'].includes(ARGS.cmd) && !ARGS.plano) sair('falta --plano <caminho do plano.md>', 1);
   CRED = credenciais(config);
   const planoAbs = ARGS.plano ? caminhoAbsoluto(ARGS.plano) : null;
 
   if (ARGS.cmd === 'sync') return cmdSync(planoAbs, ARGS.antes ? caminhoAbsoluto(ARGS.antes) : null, config);
   if (ARGS.cmd === 'criar') return cmdCriar(planoAbs, config);
   if (ARGS.cmd === 'abertas') return cmdAbertas(config);
+  // Sem --sessao, usa a conversa do Claude Code que rodou o comando (variável que ele exporta no Bash).
+  const sessao = ARGS.sessao ?? process.env.CLAUDE_CODE_SESSION_ID;
+  if (ARGS.cmd === 'garantir') return cmdGarantir(planoAbs, sessao, config);
+  if (ARGS.cmd === 'play') return cmdPlay(sessao, config);
   if (!ARGS.tarefa) sair('falta --tarefa <id>', 1);
   return cmdVincular(planoAbs, ARGS.tarefa);
 }

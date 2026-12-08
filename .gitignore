@@ -12,3 +12,4 @@ Desktop.ini
 *.tmp.md
 plano-tmp.md
 painel.config.json
+.cache/

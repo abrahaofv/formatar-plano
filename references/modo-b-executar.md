@@ -19,13 +19,16 @@ colidir com a ferramenta `/planos`.
 4. **Bumpe `Atualizado:`** na **mesma edição** — troque a data/hora do campo `Atualizado` para agora
    (`date "+%Y-%m-%d %H:%M:%S"`). Preserve o campo `Criado`. Essa é a regra de datas do projeto para
    edições diretas do `.md`.
-   **Painel do LouvaFit:** o hook `painel_hook.mjs` (Edit/Write em `plans/**.md`) grava sozinho o %
-   do plano na tarefa vinculada (`progresso` até 99%, `plano_progresso` real) e avisa no contexto
-   quando atualizou. Se a checkbox foi marcada por outro meio (sed, script, Codex), rode à mão:
-   `node "$HOME/.claude/skills/formatar-plano/scripts/tarefa_painel.mjs" sync --plano "<caminho>"`.
-   Quando o % muda, a tarefa também entra em **Fazendo agora** para o responsável (sessão em
-   `tarefa_sessoes`, se ainda não houver uma aberta hoje); o banco fecha à meia-noite.
-   Sem tarefa vinculada, nada acontece; o script nunca conclui a tarefa (isso é decisão humana).
+   **Painel do LouvaFit:** o hook `painel_hook.mjs` (Edit/Write em `plans/**.md`) roda sozinho o
+   `garantir`: cria a tarefa se faltar, grava o % (`progresso` até 99%, `plano_progresso` real) e a
+   conversa atual em `link_programacao`, reabre a tarefa Concluída se o plano ganhou itens novos ou
+   desmarcados, e põe a tarefa em **Fazendo agora** (sessão em `tarefa_sessoes`, sem duplicar a
+   aberta hoje; o banco fecha à meia-noite). Editar qualquer outro arquivo na conversa vinculada
+   também dá play na tarefa pausada (no máximo uma checagem a cada 10 min).
+   Se a checkbox foi marcada por outro meio (sed, script, Codex), rode à mão:
+   `node "$HOME/.claude/skills/formatar-plano/scripts/tarefa_painel.mjs" garantir --plano "<caminho>"`
+   (conversa de `CLAUDE_CODE_SESSION_ID`; outra conversa: `--sessao <id>`; `--sem-play` não abre
+   sessão). O script nunca conclui a tarefa (isso é decisão humana).
 5. **Registre andamento, pendências e bugs** numa seção própria — crie/estenda uma seção
    `## Registro de execução` perto do fim do arquivo (ou use uma seção `## Pendências / riscos` já
    existente). Cada entrada com data e, quando útil, o hash do commit. Exemplo:

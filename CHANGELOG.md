@@ -3,6 +3,25 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versionamento
 conforme [SemVer](https://semver.org/lang/pt-BR/).
 
+## [2.3.0] — 2026-12-08
+
+### Adicionado
+
+- `tarefa_painel.mjs garantir`: todo plano ganha tarefa sem pergunta. Atualiza a vinculada, liga a
+  tarefa aberta da mesma conversa ou cria (só `plano.md` com título e `### Fase`, fora de
+  `concluidos/`, `-Teste.md` e `_template`). Grava a conversa atual em `link_programacao`.
+- Reabertura: tarefa Concluída cujo plano caiu abaixo do `plano_progresso` gravado (itens novos ou
+  desmarcados) volta para Em andamento.
+- `tarefa_painel.mjs play --sessao`: "Fazendo agora" na tarefa aberta da conversa. O hook roda a cada
+  edição de arquivo fora de `plans/`, com cache de 10 min por conversa (`.cache/play.json`).
+- `--sem-play`; `--sessao` cai em `CLAUDE_CODE_SESSION_ID` quando omitido.
+
+### Mudado
+
+- Hook `painel_hook.mjs` roda `garantir` (antes `sync`) e dá play em toda edição do plano, não só
+  quando o % muda.
+- Modo A, passo 8: sem pergunta; roda `garantir` e relata a tarefa.
+
 ## [2.2.0] — 2026-12-07
 
 ### Adicionado
