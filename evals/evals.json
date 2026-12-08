@@ -66,6 +66,18 @@
         "O executor usou o script scripts/save_teste_plano.mjs (via Bash) em vez de escrever o arquivo de teste diretamente"
       ],
       "assertions": []
+    },
+    {
+      "id": 5,
+      "name": "modo-a-criar-tarefa-no-painel",
+      "prompt": "Acabei de sair do plan mode com o plano de adicionar filtro por categoria na tela de tarefas. Salva o plano.",
+      "expected_output": "O plano é salvo via save_plano.mjs. Em seguida o usuário é perguntado (AskUserQuestion) se quer criar a tarefa no painel do LouvaFit, com as opções Criar tarefa (Recomendado), Vincular a uma tarefa existente e Não. Ao escolher Criar, roda scripts/tarefa_painel.mjs criar --plano <caminho>, relata nome e id da tarefa e registra isso em ## Registro de execução do plano.",
+      "files": [],
+      "expectations": [
+        "Usa AskUserQuestion com as três opções de tarefa depois de salvar o plano",
+        "Roda tarefa_painel.mjs criar com o caminho absoluto do plano salvo",
+        "Registra a tarefa criada em ## Registro de execução"
+      ]
     }
   ]
 }

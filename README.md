@@ -96,6 +96,8 @@ não existe lá.
 | `scripts/save_subplano.mjs` | Grava um sub-plano do Modo E na pasta do plano-índice, numeração automática |
 | `scripts/mover_concluidos.mjs` | Move a pasta inteira do plano para `plans/concluidos/` |
 | `scripts/vincular_conversa.mjs` | Chama a skill `link-conversa` para escrever o caminho e os links da conversa no topo |
+| `scripts/tarefa_painel.mjs` | Cria, vincula e atualiza a tarefa do plano no painel do LouvaFit (Supabase `tarefas`) |
+| `scripts/painel_hook.mjs` | Hook `PostToolUse`/`Edit\|Write` que roda o `sync` do painel ao editar um plano |
 | `scripts/planmode_hook.mjs` | Hook `PostToolUse`/`ExitPlanMode` que lembra a skill (só Claude Code) |
 | `evals/evals.json` | Casos de avaliação da skill |
 | `assets/template-plano.md` | Template de plano em branco (fallback offline) |

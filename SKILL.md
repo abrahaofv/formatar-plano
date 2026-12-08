@@ -63,6 +63,11 @@ usada em dezenas de arquivos, unificar utilitário duplicado) não cabe em fatia
   `link-conversa` sozinhos, e hooks atualizam o link quando outra conversa cita ou altera o plano.
   Não escreva nem corrija esse bloco à mão (ver [references/formato.md](references/formato.md)).
   Se a skill não estiver instalada, o plano é salvo sem o bloco.
+- **Tarefa no painel do LouvaFit**: no Modo A, depois de salvar, pergunte se cria (ou vincula) a
+  tarefa no painel; a partir daí o hook `painel_hook.mjs` grava o % do plano na tarefa a cada
+  edição e põe a tarefa em "Fazendo agora" quando o plano anda; o Modo D repassa o novo caminho
+  ao arquivar. Tudo via `scripts/tarefa_painel.mjs`.
+  A skill nunca marca a tarefa como Concluída.
 - **Confinar a `plans/`** — o script `save_plano.mjs` recusa caminhos fora de `plans/` e exige `.md`.
 
 ## Arquivos desta skill
@@ -83,6 +88,11 @@ usada em dezenas de arquivos, unificar utilitário duplicado) não cabe em fatia
   best-effort da pasta-mãe se ficar vazia. Node, sem deps.
 - `scripts/vincular_conversa.mjs` — usado pelos scripts de gravação e arquivamento para pedir à
   skill `link-conversa` o topo com o caminho e os links da conversa (opcional).
+- `scripts/tarefa_painel.mjs` — `sync`/`criar`/`vincular`/`abertas`: liga o plano à tarefa no
+  painel do LouvaFit (tabela `tarefas` no Supabase). Credenciais do `.env` do louvafit-site;
+  `painel.config.json` (fora do git) guarda o e-mail do responsável. Falha de rede = aviso, exit 0.
+- `scripts/painel_hook.mjs` — hook `PostToolUse`/`Edit|Write` (settings.json global) que roda o
+  `sync` quando o arquivo editado é um plano.
 - `scripts/planmode_hook.mjs` — hook `PostToolUse`/`ExitPlanMode` (registrado no `settings.json`
   global) que lembra a skill assim que um plano é aprovado.
 - `assets/template-plano.md` — cópia do `plans/_template-plano.md` (fallback offline).

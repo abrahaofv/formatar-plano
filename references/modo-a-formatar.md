@@ -84,5 +84,16 @@ Objetivo: transformar um plano bruto no formato canônico e gravá-lo em
    título + fase e confina a escrita a `plans/`. Imprime o caminho final.
 7. O script já escreveu no topo o caminho completo e os links desta conversa (skill
    `link-conversa`); **releia o arquivo antes de editá-lo**.
-8. **Relate** ao usuário o caminho salvo. Não peça confirmação antes de salvar (decisão do usuário:
+8. **Tarefa no painel do LouvaFit** (vale para plano de qualquer projeto). Depois de salvo, pergunte
+   via `AskUserQuestion` "Criar a tarefa deste plano no painel do LouvaFit?" com as opções
+   **Criar tarefa (Recomendado)** — nasce em Programação, Em andamento, fazer hoje, com plano, conversa
+   e descrição (o `## Context`) vinculados, já em "Fazendo agora"; **Vincular a uma tarefa existente**; **Não**.
+   - Criar: `node "$HOME/.claude/skills/formatar-plano/scripts/tarefa_painel.mjs" criar --plano "<caminho>"`.
+     O script não duplica: se já houver tarefa com aquele plano, só informa.
+   - Vincular: liste as candidatas com `tarefa_painel.mjs abertas` (Programação, abertas, sem plano),
+     pergunte qual (`AskUserQuestion`) e rode `tarefa_painel.mjs vincular --plano "<caminho>" --tarefa <id>`.
+   - Registre o resultado (nome e id da tarefa, ou "sem tarefa") em `## Registro de execução` do plano.
+   - Se o script avisar que o `.env` do painel não existe nesta máquina, siga sem a tarefa e diga isso.
+   Daí em diante o hook `painel_hook.mjs` mantém o andamento da tarefa a cada edição do plano.
+9. **Relate** ao usuário o caminho salvo. Não peça confirmação antes de salvar (decisão do usuário:
    salvar direto), mas o script já garante que nada existente é sobrescrito.

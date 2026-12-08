@@ -25,4 +25,9 @@ na mesma pasta e será movido junto).
    Isso move `plans/YYYY-MM-DD-<slug>/` para `plans/concluidos/YYYY-MM-DD-<slug>/`, preservando o
    nome — mesma semântica do botão "Mover para concluídos" do `/planos`. Em colisão (já existe uma
    pasta com esse nome em `concluidos/`), o script não sobrescreve — usa sufixo `-<uid>`.
-5. **Relate** ao usuário o caminho final devolvido pelo script.
+5. **Atualize a tarefa do painel** para o novo caminho (senão ela perde o vínculo):
+   ```bash
+   node "$HOME/.claude/skills/formatar-plano/scripts/tarefa_painel.mjs" sync \
+     --plano "<novo caminho>\plano.md" --antes "<caminho antigo>\plano.md"
+   ```
+6. **Relate** ao usuário o caminho final devolvido pelo script.

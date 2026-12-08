@@ -3,6 +3,23 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versionamento
 conforme [SemVer](https://semver.org/lang/pt-BR/).
 
+## [2.2.0] — 2026-12-07
+
+### Adicionado
+
+- **Tarefa no painel do LouvaFit**: `scripts/tarefa_painel.mjs` (`sync`, `criar`, `vincular`,
+  `abertas`) grava o % do plano direto na tarefa vinculada, sem depender da tela /admin/tarefas
+  aberta nem do Leitor de Planos. Mesma regra da tela: andamento até 99%, `plano_progresso` real,
+  tarefa Concluída/Cancelada intocada.
+- `scripts/painel_hook.mjs`: hook `PostToolUse` em Edit/Write de `plans/**.md` que roda o `sync`.
+- Modo A pergunta se cria ou vincula a tarefa no painel (Programação, Em andamento, fazer hoje,
+  plano + conversa + `## Context` como descrição). Modo B documenta o `sync` manual; Modo D repassa
+  o caminho novo ao arquivar.
+- **Fazendo agora**: quando o % do plano muda (e ao criar a tarefa), abre a sessão do responsável
+  em `tarefa_sessoes`, sem duplicar a que já está aberta hoje. Desliga com `"fazendoAgora": false`
+  no `painel.config.json`.
+- `painel.config.json` (ignorado no git) com o e-mail do responsável e o caminho do `.env`.
+
 ## [2.1.0] — 2026-11-27
 
 ### Adicionado

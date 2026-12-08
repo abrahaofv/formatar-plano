@@ -11,3 +11,4 @@ Desktop.ini
 # Arquivos temporários gerados ao montar um plano antes de salvar
 *.tmp.md
 plano-tmp.md
+painel.config.json
